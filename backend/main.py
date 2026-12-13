@@ -10,6 +10,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 ROOT = Path(__file__).parent
+MODEL_ROOT = Path(r"V:\models")
 MODELS = {'fa':'vosk-model-small-fa-0.42','en':'vosk-model-small-en-us-0.15','de':'vosk-model-small-de-0.15'}
 VOICES = {'fa':'fa-IR-DilaraNeural','en':'en-US-JennyNeural','de':'de-DE-KatjaNeural'}
 OLLAMA = os.getenv('OLLAMA_URL','http://127.0.0.1:11434')
@@ -22,10 +23,21 @@ profiles = {}  # session -> speaker -> normalized vector; RAM only
 lock = threading.Lock()
 
 @lru_cache(maxsize=3)
+
 def speech_model(lang):
-    p = ROOT/'models'/MODELS[lang]
-    if not p.is_dir(): raise HTTPException(503, f'Missing Vosk model: {p.name}')
+    if lang not in MODELS:
+        raise HTTPException(400, "Unsupported language")
+
+    p = MODEL_ROOT / MODELS[lang]
+
+    if not p.is_dir():
+        raise HTTPException(
+            503,
+            f"Missing Vosk model: {p}"
+        )
+
     return Model(str(p))
+
 
 @lru_cache(maxsize=1)
 def speaker_model():
